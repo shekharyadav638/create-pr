@@ -1,0 +1,20 @@
+{
+  "name": "create-pr",
+  "version": "1.0.0",
+  "description": "CLI tool to create Bitbucket PRs with AI-generated title and description",
+  "main": "src/index.js",
+  "bin": {
+    "create-pr": "./src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "keywords": ["bitbucket", "pull-request", "cli", "ai"],
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.7.0",
+    "commander": "^12.1.0",
+    "dotenv": "^16.4.0",
+    "simple-git": "^3.27.0"
+  }
+}
