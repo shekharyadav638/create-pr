@@ -3,7 +3,7 @@
 const path = require("path");
 const { Command } = require("commander");
 const dotenv = require("dotenv");
-const { getCurrentBranch, getDiff, getRepoInfoFromRemote } = require("./git");
+const { getCurrentBranch, getDiff, getRepoInfosFromRemotes } = require("./git");
 const { generatePRContent } = require("./ai");
 const { createBitbucketPR } = require("./bitbucket");
 
@@ -20,16 +20,26 @@ program
   .argument("<target-branch>", "The branch to merge into (e.g. main, develop)")
   .action(async (targetBranch) => {
     try {
-      // 1. Detect current branch and repo info from origin remote
-      console.log("⏳ Detecting current branch and repository...");
+      // 1. Detect current branch and repo info from remotes
+      console.log("⏳ Detecting current branch and repositories...");
       const sourceBranch = await getCurrentBranch();
-      const { workspace, repo } = await getRepoInfoFromRemote();
-      console.log(`   Branch: ${sourceBranch}`);
-      console.log(`   Repo:   ${workspace}/${repo}`);
+      const repos = await getRepoInfosFromRemotes();
+      
+      const sourceRepo = repos.origin;
+      const targetRepo = repos.upstream || repos.origin;
+      const targetRemote = repos.upstream ? "upstream" : "origin";
+      
+      console.log(`   Branch:  ${sourceBranch}`);
+      console.log(`   Source:  ${sourceRepo.workspace}/${sourceRepo.repo} (origin)`);
+      if (repos.upstream) {
+        console.log(`   Target:  ${targetRepo.workspace}/${targetRepo.repo} (upstream)`);
+      } else {
+        console.log(`   Target:  ${targetRepo.workspace}/${targetRepo.repo} (origin)`);
+      }
 
       // 2. Get the diff against the target branch
-      console.log(`⏳ Fetching diff against origin/${targetBranch}...`);
-      const diff = await getDiff(targetBranch);
+      console.log(`⏳ Fetching diff against ${targetRemote}/${targetBranch}...`);
+      const diff = await getDiff(targetBranch, targetRemote);
       console.log(`   Diff size: ${diff.length} characters`);
 
       // 3. Generate PR content via AI
@@ -42,7 +52,7 @@ program
 
       // 4. Create the PR on Bitbucket
       console.log("⏳ Creating pull request on Bitbucket...");
-      const pr = await createBitbucketPR(sourceBranch, targetBranch, title, description, { workspace, repo });
+      const pr = await createBitbucketPR(sourceBranch, targetBranch, title, description, targetRepo, sourceRepo);
 
       const prUrl = pr.links?.html?.href || pr.links?.self?.href || "(URL not available)";
       console.log("\n✔ PR created successfully");
