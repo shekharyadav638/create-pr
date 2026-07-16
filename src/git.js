@@ -2,10 +2,6 @@ const simpleGit = require("simple-git");
 
 const git = simpleGit();
 
-/**
- * Returns the current checked-out branch name.
- * Throws if HEAD is detached or branch cannot be determined.
- */
 async function getCurrentBranch() {
   const branchSummary = await git.branchLocal();
   const current = branchSummary.current;
@@ -18,19 +14,12 @@ async function getCurrentBranch() {
 }
 
 async function getDiff(targetBranch, targetRemote = "origin") {
-  const currentBranch = await getCurrentBranch();
-  
-  // First, fetch the latest from the target remote for the specific branch
-  // This ensures the local git repository knows about the branch we want to diff against.
   try {
     await git.fetch(targetRemote, targetBranch);
   } catch (err) {
-    console.log(`\n☁️ Branch ${targetBranch} not found on ${targetRemote}. Attempting to push ${currentBranch} to ${targetRemote}/${targetBranch}...`);
-    try {
-      await git.push(targetRemote, `${currentBranch}:${targetBranch}`, ["-u"]);
-    } catch (pushErr) {
-      throw new Error(`Failed to push to ${targetRemote}. Please ensure you have write access or push the branch manually: git push ${targetRemote} ${currentBranch}:${targetBranch}\nOriginal error: ${pushErr.message}`);
-    }
+    throw new Error(
+      `Could not fetch ${targetRemote}/${targetBranch}. Make sure the target branch exists on ${targetRemote}.\nOriginal error: ${err.message}`
+    );
   }
 
   const diffTarget = `${targetRemote}/${targetBranch}...HEAD`;
@@ -38,11 +27,16 @@ async function getDiff(targetBranch, targetRemote = "origin") {
 
   if (!diff || diff.trim().length === 0) {
     throw new Error(
-      `No diff found between ${diffTarget}. Make sure both branches exist on ${targetRemote} and have diverging commits.`
+      `No diff found between ${diffTarget}. Make sure your branch has commits that diverge from ${targetRemote}/${targetBranch}.`
     );
   }
 
   return diff;
+}
+
+// Pushes branch to remote, creating it there if it doesn't exist yet.
+async function pushBranch(branch, remote) {
+  await git.push(remote, `${branch}:${branch}`, ["--set-upstream"]);
 }
 
 function parseBitbucketUrl(url) {
@@ -54,10 +48,6 @@ function parseBitbucketUrl(url) {
   return null;
 }
 
-/**
- * Reads the "origin" and "upstream" remote URLs and extracts the Bitbucket workspace and repo slug.
- * Supports both HTTPS and SSH formats.
- */
 async function getRepoInfosFromRemotes() {
   const remotes = await git.getRemotes(true);
   const origin = remotes.find((r) => r.name === "origin");
@@ -69,7 +59,9 @@ async function getRepoInfosFromRemotes() {
 
   const originInfo = parseBitbucketUrl(origin.refs.fetch);
   if (!originInfo) {
-    throw new Error(`Origin remote is not a Bitbucket URL: ${origin.refs.fetch}`);
+    throw new Error(
+      `This tool only works with Bitbucket repositories.\nDetected remote: ${origin.refs.fetch}`
+    );
   }
 
   let upstreamInfo = null;
@@ -80,4 +72,4 @@ async function getRepoInfosFromRemotes() {
   return { origin: originInfo, upstream: upstreamInfo };
 }
 
-module.exports = { getCurrentBranch, getDiff, getRepoInfosFromRemotes };
+module.exports = { getCurrentBranch, getDiff, pushBranch, getRepoInfosFromRemotes };

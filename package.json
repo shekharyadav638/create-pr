@@ -1,16 +1,39 @@
 {
-  "name": "create-pr",
+  "name": "lazypull",
   "version": "1.0.0",
   "description": "CLI tool to create Bitbucket PRs with AI-generated title and description",
   "main": "src/index.js",
   "bin": {
     "create-pr": "./src/index.js"
   },
+  "files": [
+    "src/",
+    ".env.example"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node src/index.js"
   },
-  "keywords": ["bitbucket", "pull-request", "cli", "ai"],
+  "keywords": [
+    "bitbucket",
+    "pull-request",
+    "cli",
+    "ai",
+    "openrouter",
+    "llama",
+    "git",
+    "pr",
+    "automation"
+  ],
+  "author": "Shekhar Yadav <shekhar.yadav@opensenselabs.com>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shekharyadav638/create-pr.git"
+  },
+  "homepage": "https://github.com/shekharyadav638/create-pr#readme",
   "dependencies": {
     "axios": "^1.7.0",
     "commander": "^12.1.0",
